@@ -395,6 +395,20 @@ class T5Display : public display::Display {
     return mv / 1000.0f;
   }
   bool on_charger() { return this->on_charger_; }     // external power present (drives the header bolt)
+  // Read the IO48 button on PCA9535 P1.2.
+  // Returns -1 on I2C error, otherwise 0 or 1.
+  int io48_button_raw() {
+    if (this->pca_ == nullptr) return -1;
+  
+    uint8_t reg = 0x01;
+    uint8_t val = 0;
+  
+    if (i2c_master_transmit_receive(
+          this->pca_, &reg, 1, &val, 1, 50) != ESP_OK)
+      return -1;
+  
+    return (val & 0x04) ? 1 : 0;
+  }
   int unchanged_frames() const { return (int)this->unchanged_frames_; }
   int draw_failures() const { return (int)this->draw_failures_; }
   int clean_count() const { return (int)this->clean_count_; }
