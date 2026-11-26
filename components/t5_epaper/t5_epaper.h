@@ -409,31 +409,31 @@ class T5Display : public display::Display {
   bool on_charger() { return this->on_charger_; }     // external power present (drives the header bolt)
   // IO48 physical button: PCA9535 P1.2 (PC12), active LOW.
   bool io48_button_pressed() {
-    if (this->pca_ == nullptr) {
-      ESP_LOGE("io48", "PCA9535 handle is NULL");
+    if (this->pca_ == nullptr)
       return false;
-    }
   
-    uint8_t reg = 0x01;
-    uint8_t val = 0;
+    uint8_t reg = 0x00;
+    uint8_t vals[2] = {0, 0};
   
     esp_err_t err = i2c_master_transmit_receive(
-        this->pca_, &reg, 1, &val, 1, 50);
+        this->pca_, &reg, 1, vals, 2, 50);
   
     if (err != ESP_OK) {
-      ESP_LOGE("io48", "I2C read failed: %s",
-               esp_err_to_name(err));
+      ESP_LOGE("io48", "I2C error: %s", esp_err_to_name(err));
       return false;
     }
   
-    static uint32_t count = 0;
+    static uint8_t last0 = 0xFF;
+    static uint8_t last1 = 0xFF;
   
-    if (++count % 20 == 0) {
-      ESP_LOGI("io48", "Port 1: 0x%02X, PC12: %d",
-               val, (val & 0x04) ? 1 : 0);
+    if (vals[0] != last0 || vals[1] != last1) {
+      ESP_LOGI("io48", "PCA9535 inputs: P0=0x%02X P1=0x%02X",
+               vals[0], vals[1]);
+      last0 = vals[0];
+      last1 = vals[1];
     }
   
-    return (val & 0x04) == 0;
+    return false;
   }
   int unchanged_frames() const { return (int)this->unchanged_frames_; }
   int draw_failures() const { return (int)this->draw_failures_; }
