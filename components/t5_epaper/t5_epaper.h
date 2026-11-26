@@ -119,6 +119,18 @@ class T5Display : public display::Display {
     // S3 LCD difference rendering uses the same vector path with a 1 KiB LUT.
     // Avoid reserving an unused extra 63 KiB of scarce internal RAM.
     epd_init_with_config(&epd_board_v7, &ED047TC1, EPD_LUT_1K, &initcfg);
+    //log if i2c is in in/out mode
+    uint8_t reg = 0x07;  // Configuration Port 1
+    uint8_t config = 0;
+   
+    if (i2c_master_transmit_receive(
+         this->pca_, &reg, 1, &config, 1, 50) == ESP_OK) {
+     ESP_LOGI("t5_epaper", "PCA9535 Port 1 configuration: 0x%02X",
+              config);
+     ESP_LOGI("t5_epaper", "PC12 direction: %s",
+              (config & 0x04) ? "INPUT" : "OUTPUT");
+    }
+   
     epd_set_vcom(this->vcom_);
     this->hl_ = epd_hl_init(EPD_BUILTIN_WAVEFORM);
     epd_set_rotation(this->rotation_);
@@ -395,19 +407,21 @@ class T5Display : public display::Display {
     return mv / 1000.0f;
   }
   bool on_charger() { return this->on_charger_; }     // external power present (drives the header bolt)
-  // Read the IO48 button on PCA9535 P1.2.
-  // Returns -1 on I2C error, otherwise 0 or 1.
-  int io48_button_raw() {
-    if (this->pca_ == nullptr) return -1;
-  
-    uint8_t reg = 0x01;
+  // IO48 physical button: PCA9535 P1.2 (PC12), active LOW.
+  bool io48_button_pressed() {
+    if (this->pca_ == nullptr)
+      return false;
+
+    uint8_t reg = 0x01;  // Input Port 1
     uint8_t val = 0;
-  
+
     if (i2c_master_transmit_receive(
-          this->pca_, &reg, 1, &val, 1, 50) != ESP_OK)
-      return -1;
-  
-    return (val & 0x04) ? 1 : 0;
+          this->pca_, &reg, 1, &val, 1, 50) != ESP_OK) {
+      ESP_LOGW("t5_epaper", "Failed to read IO48 button");
+      return false;
+    }
+
+    return (val & 0x04) == 0;
   }
   int unchanged_frames() const { return (int)this->unchanged_frames_; }
   int draw_failures() const { return (int)this->draw_failures_; }
