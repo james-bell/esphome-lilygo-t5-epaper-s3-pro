@@ -120,15 +120,25 @@ class T5Display : public display::Display {
     // Avoid reserving an unused extra 63 KiB of scarce internal RAM.
     epd_init_with_config(&epd_board_v7, &ED047TC1, EPD_LUT_1K, &initcfg);
     //log if i2c is in in/out mode
-    uint8_t reg = 0x07;  // Configuration Port 1
-    uint8_t config = 0;
-   
-    if (i2c_master_transmit_receive(
-         this->pca_, &reg, 1, &config, 1, 50) == ESP_OK) {
-     ESP_LOGI("t5_epaper", "PCA9535 Port 1 configuration: 0x%02X",
-              config);
-     ESP_LOGI("t5_epaper", "PC12 direction: %s",
-              (config & 0x04) ? "INPUT" : "OUTPUT");
+    ESP_LOGI("io48", "Checking PCA9535 configuration");
+
+    if (this->pca_ == nullptr) {
+      ESP_LOGE("io48", "PCA9535 handle is NULL");
+    } else {
+      uint8_t reg = 0x07;
+      uint8_t config = 0;
+    
+      esp_err_t err = i2c_master_transmit_receive(
+          this->pca_, &reg, 1, &config, 1, 50);
+    
+      if (err == ESP_OK) {
+        ESP_LOGI("io48", "Port 1 config: 0x%02X", config);
+        ESP_LOGI("io48", "PC12 direction: %s",
+                 (config & 0x04) ? "INPUT" : "OUTPUT");
+      } else {
+        ESP_LOGE("io48", "I2C read failed: %s (%d)",
+                 esp_err_to_name(err), err);
+      }
     }
    
     epd_set_vcom(this->vcom_);
