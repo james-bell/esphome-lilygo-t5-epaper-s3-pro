@@ -121,6 +121,18 @@ class T5Display : public display::Display {
     epd_init_with_config(&epd_board_v7, &ED047TC1, EPD_LUT_1K, &initcfg);
     //log if i2c is in in/out mode
     ESP_LOGI("io48", "Checking PCA9535 configuration");
+ 
+    uint8_t config_reg = 0x07;
+    uint8_t config = 0;
+    
+    err = i2c_master_transmit_receive(
+        this->pca_, &config_reg, 1, &config, 1, 50);
+    
+    if (err == ESP_OK) {
+      ESP_LOGI("io48", "PCA9535 Port 1 config = 0x%02X, PC12 direction = %s",
+               config,
+               (config & 0x04) ? "INPUT" : "OUTPUT");
+    }
 
     if (this->pca_ == nullptr) {
       ESP_LOGE("io48", "PCA9535 handle is NULL");
