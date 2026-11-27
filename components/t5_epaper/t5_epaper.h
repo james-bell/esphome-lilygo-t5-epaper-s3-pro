@@ -433,13 +433,17 @@ class T5Display : public display::Display {
       return false;
     }
   
-    // IO48 = PCA9535 Port 1, Bit 2 (PC12)
+    // IO48 = PCA9535 Port 1, Bit 2
     bool pressed = !(vals[1] & 0x04);
   
-    ESP_LOGI("io48",
-        "P0=0x%02X P1=0x%02X IO48=%s",
-        vals[0], vals[1],
-        pressed ? "PRESSED" : "RELEASED");
+    static bool last_pressed = false;
+  
+    if (pressed != last_pressed) {
+      ESP_LOGI("io48", "IO48 %s (P1=0x%02X)",
+               pressed ? "PRESSED" : "RELEASED",
+               vals[1]);
+      last_pressed = pressed;
+    }
   
     return pressed;
   }
