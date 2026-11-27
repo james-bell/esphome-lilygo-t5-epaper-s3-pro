@@ -119,9 +119,24 @@ class T5Display : public display::Display {
     // S3 LCD difference rendering uses the same vector path with a 1 KiB LUT.
     // Avoid reserving an unused extra 63 KiB of scarce internal RAM.
     epd_init_with_config(&epd_board_v7, &ED047TC1, EPD_LUT_1K, &initcfg);
-    //log if i2c is in in/out mode
-    ESP_LOGI("io48", "Checking PCA9535 configuration");
+    // Create our own PCA9535 handle at address 0x20
+    i2c_device_config_t pc = {};
+    pc.dev_addr_length = I2C_ADDR_BIT_LEN_7;
+    pc.scl_speed_hz = 400000;
+    pc.device_address = 0x20;
+    
+    err = i2c_master_bus_add_device(this->bus_, &pc, &this->pca_);
+    
+    if (err != ESP_OK) {
+      ESP_LOGE("io48", "Failed to add PCA9535: %s",
+               esp_err_to_name(err));
+      this->mark_failed();
+      return;
+    }
+    
+    ESP_LOGI("io48", "PCA9535 handle successfully created");
  
+    // Read PCA9535 Port 1 configuration register
     uint8_t config_reg = 0x07;
     uint8_t config = 0;
     
@@ -129,29 +144,14 @@ class T5Display : public display::Display {
         this->pca_, &config_reg, 1, &config, 1, 50);
     
     if (err == ESP_OK) {
-      ESP_LOGI("io48", "PCA9535 Port 1 config = 0x%02X, PC12 direction = %s",
-               config,
+      ESP_LOGI("io48", "Port 1 configuration: 0x%02X", config);
+      ESP_LOGI("io48", "PC12 direction: %s",
                (config & 0x04) ? "INPUT" : "OUTPUT");
-    }
-
-    if (this->pca_ == nullptr) {
-      ESP_LOGE("io48", "PCA9535 handle is NULL");
     } else {
-      uint8_t reg = 0x07;
-      uint8_t config = 0;
-    
-      esp_err_t err = i2c_master_transmit_receive(
-          this->pca_, &reg, 1, &config, 1, 50);
-    
-      if (err == ESP_OK) {
-        ESP_LOGI("io48", "Port 1 config: 0x%02X", config);
-        ESP_LOGI("io48", "PC12 direction: %s",
-                 (config & 0x04) ? "INPUT" : "OUTPUT");
-      } else {
-        ESP_LOGE("io48", "I2C read failed: %s (%d)",
-                 esp_err_to_name(err), err);
-      }
+      ESP_LOGE("io48", "Configuration read failed: %s",
+               esp_err_to_name(err));
     }
+   
    
     epd_set_vcom(this->vcom_);
     this->hl_ = epd_hl_init(EPD_BUILTIN_WAVEFORM);
@@ -171,13 +171,6 @@ class T5Display : public display::Display {
     if (epd_poweroff_checked() != ESP_OK)
       ESP_LOGW("t5_epaper", "Boot display power-off failed");
     epd_hl_set_all_white(&this->hl_);
-
-    // our own read handle on the PCA9555 (0x20) to confirm EPD power-good before each push
-    i2c_device_config_t pc = {};
-    pc.dev_addr_length = I2C_ADDR_BIT_LEN_7;
-    pc.scl_speed_hz = 400000;
-    pc.device_address = 0x20;
-    i2c_master_bus_add_device(this->bus_, &pc, &this->pca_);
 
     // GT911 touch: RST shares epdiy's D8 line + INT floats, so the latched address (0x5D or 0x14)
     // varies across reboots (e.g. the RST button). Probe both and use whichever answers.
