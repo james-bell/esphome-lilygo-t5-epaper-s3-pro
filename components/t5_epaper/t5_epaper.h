@@ -431,9 +431,12 @@ class T5Display : public display::Display {
   bool on_charger() { return this->on_charger_; }     // external power present (drives the header bolt)
   // IO48 physical button: PCA9535 P1.2 (PC12), active LOW.
   bool io48_button_pressed() {
-    if (this->pca_ == nullptr)
+    if (this->pca_ == nullptr) {
+      ESP_LOGE("io48", "PCA9535 pointer is NULL");
       return false;
+    }
   
+    // Read input registers
     uint8_t reg = 0x00;
     uint8_t vals[2] = {0, 0};
   
@@ -441,38 +444,43 @@ class T5Display : public display::Display {
         this->pca_, &reg, 1, vals, 2, 50);
   
     if (err != ESP_OK) {
-      ESP_LOGE("io48", "I2C error: %s", esp_err_to_name(err));
+      ESP_LOGE("io48", "Input read error: %s", esp_err_to_name(err));
       return false;
     }
   
-    static uint8_t last0 = 0xFF;
-    static uint8_t last1 = 0xFF;
+    // Read Port 1 configuration register
+    uint8_t config_reg = 0x07;
+    uint8_t config = 0;
   
-    if (vals[0] != last0 || vals[1] != last1) {
-      ESP_LOGI("io48",
-          "P0=0x%02X [%d%d%d%d%d%d%d%d] "
-          "P1=0x%02X [%d%d%d%d%d%d%d%d]",
-          vals[0],
-          (vals[0] >> 7) & 1,
-          (vals[0] >> 6) & 1,
-          (vals[0] >> 5) & 1,
-          (vals[0] >> 4) & 1,
-          (vals[0] >> 3) & 1,
-          (vals[0] >> 2) & 1,
-          (vals[0] >> 1) & 1,
-          vals[0] & 1,
-          vals[1],
-          (vals[1] >> 7) & 1,
-          (vals[1] >> 6) & 1,
-          (vals[1] >> 5) & 1,
-          (vals[1] >> 4) & 1,
-          (vals[1] >> 3) & 1,
-          (vals[1] >> 2) & 1,
-          (vals[1] >> 1) & 1,
-          vals[1] & 1);
+    err = i2c_master_transmit_receive(
+        this->pca_, &config_reg, 1, &config, 1, 50);
+  
+    if (err == ESP_OK) {
+      static bool config_logged = false;
+  
+      if (!config_logged) {
+        ESP_LOGI("io48", "Port 1 configuration: 0x%02X", config);
+        ESP_LOGI("io48", "PC12 direction: %s",
+                 (config & 0x04) ? "INPUT" : "OUTPUT");
+        config_logged = true;
+      }
+    } else {
+      ESP_LOGE("io48", "Configuration read error: %s",
+               esp_err_to_name(err));
+    }
+  
+    // Log changing input values
+    static uint8_t last0 = 0;
+    static uint8_t last1 = 0;
+    static bool first = true;
+  
+    if (first || vals[0] != last0 || vals[1] != last1) {
+      ESP_LOGI("io48", "P0=0x%02X P1=0x%02X",
+               vals[0], vals[1]);
   
       last0 = vals[0];
       last1 = vals[1];
+      first = false;
     }
   
     return false;
