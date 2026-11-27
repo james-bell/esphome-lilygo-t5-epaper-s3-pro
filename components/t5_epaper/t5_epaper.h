@@ -419,8 +419,14 @@ class T5Display : public display::Display {
   bool on_charger() { return this->on_charger_; }     // external power present (drives the header bolt)
   // IO48 physical button: PCA9535 P1.2 (PC12), active LOW.
   bool io48_button_pressed() {
-    if (this->pca_ == nullptr)
+    ESP_LOGI("io48", "io48_button_pressed() CALLED");
+  
+    if (this->pca_ == nullptr) {
+      ESP_LOGE("io48", "PCA9535 pointer is NULL");
       return false;
+    }
+  
+    ESP_LOGI("io48", "PCA9535 pointer is valid");
   
     uint8_t reg = 0x00;
     uint8_t vals[2] = {0, 0};
@@ -433,17 +439,13 @@ class T5Display : public display::Display {
       return false;
     }
   
-    // IO48 = PCA9535 Port 1, Bit 2
+    ESP_LOGI("io48", "PCA9535: P0=0x%02X P1=0x%02X",
+             vals[0], vals[1]);
+  
     bool pressed = !(vals[1] & 0x04);
   
-    static bool last_pressed = false;
-  
-    if (pressed != last_pressed) {
-      ESP_LOGI("io48", "IO48 %s (P1=0x%02X)",
-               pressed ? "PRESSED" : "RELEASED",
-               vals[1]);
-      last_pressed = pressed;
-    }
+    ESP_LOGI("io48", "IO48 state: %s",
+             pressed ? "PRESSED" : "RELEASED");
   
     return pressed;
   }
