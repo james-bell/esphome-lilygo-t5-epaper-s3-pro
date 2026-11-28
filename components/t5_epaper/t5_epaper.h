@@ -24,6 +24,7 @@ namespace t5_epaper {
 // 540x960. We create the I2C bus ourselves and hand it to epdiy via epd_init_with_config(), so epdiy's
 // PCA9555/TPS power devices and our GT911 share one bus (epdiy holds I2C for life otherwise). ESPHome's
 // loop()/update() run sequentially on one task, so shared-bus access never overlaps.
+//Changes: Create the i2c in esphome and share it to here.  Flip the PCA9535 to inout mode to enable reading IO48 button.
 class T5Display : public display::Display {
  public:
   void setup() override {
@@ -136,8 +137,7 @@ class T5Display : public display::Display {
         this->pca_, &reg, 1, &io48_config, 1, 50);
     
     if (err == ESP_OK) {
-      ESP_LOGI("io48", "Original P1 configuration: 0x%02X",
-               io48_config);
+      //ESP_LOGI("io48", "Original P1 configuration: 0x%02X", io48_config);
     
       uint8_t write_data[2] = {
         0x07,
@@ -153,20 +153,21 @@ class T5Display : public display::Display {
         err = i2c_master_transmit_receive(
             this->pca_, &reg, 1, &verify, 1, 50);
     
-        if (err == ESP_OK) {
-          ESP_LOGI("io48", "New P1 configuration: 0x%02X", verify);
-        }
+        //if (err == ESP_OK) {
+        //  ESP_LOGI("io48", "New P1 configuration: 0x%02X", verify);
+        //}
       }
     
-      if (err != ESP_OK) {
-        ESP_LOGE("io48", "Failed to configure IO48: %s",
-                 esp_err_to_name(err));
-      }
+      //if (err != ESP_OK) {
+      //  ESP_LOGE("io48", "Failed to configure IO48: %s",
+      //           esp_err_to_name(err));
+      //}
     }
     
     ESP_LOGI("io48", "PCA9535 handle successfully created");
  
     // Read PCA9535 Port 1 configuration register
+   /*
     uint8_t config_reg = 0x07;
     uint8_t config = 0;
     
@@ -181,7 +182,7 @@ class T5Display : public display::Display {
       ESP_LOGE("io48", "Configuration read failed: %s",
                esp_err_to_name(err));
     }
-   
+   */
    
     epd_set_vcom(this->vcom_);
     this->hl_ = epd_hl_init(EPD_BUILTIN_WAVEFORM);
