@@ -424,45 +424,41 @@ class T5Display : public display::Display {
   bool on_charger() { return this->on_charger_; }     // external power present (drives the header bolt)
   // IO48 physical button: PCA9535 P1.2 (PC12), active LOW.
   bool io48_button_pressed() {
-    if (this->pca_ == nullptr) {
-      ESP_LOGE("io48", "PCA9535 pointer is NULL");
+    if (this->pca_ == nullptr)
       return false;
-    }
   
-    // Read input registers
-    uint8_t reg = 0x00;
+    uint8_t input_reg = 0x00;
     uint8_t vals[2] = {0, 0};
   
     esp_err_t err = i2c_master_transmit_receive(
-        this->pca_, &reg, 1, vals, 2, 50);
+        this->pca_, &input_reg, 1, vals, 2, 50);
   
     if (err != ESP_OK) {
-      ESP_LOGE("io48", "Input read error: %s", esp_err_to_name(err));
+      ESP_LOGE("io48", "Input read failed: %s",
+               esp_err_to_name(err));
       return false;
     }
   
-    // Read Port 1 configuration register
     uint8_t config_reg = 0x07;
     uint8_t config = 0;
   
     err = i2c_master_transmit_receive(
         this->pca_, &config_reg, 1, &config, 1, 50);
   
-    if (err == ESP_OK) {
-      static bool config_logged = false;
+    static bool logged = false;
   
-      if (!config_logged) {
-        ESP_LOGI("io48", "Port 1 configuration: 0x%02X", config);
-        ESP_LOGI("io48", "PC12 direction: %s",
+    if (!logged) {
+      if (err == ESP_OK) {
+        ESP_LOGI("io48", "PCA9535 P1 configuration = 0x%02X", config);
+        ESP_LOGI("io48", "PC12 direction = %s",
                  (config & 0x04) ? "INPUT" : "OUTPUT");
-        config_logged = true;
+      } else {
+        ESP_LOGE("io48", "Configuration read failed: %s",
+                 esp_err_to_name(err));
       }
-    } else {
-      ESP_LOGE("io48", "Configuration read error: %s",
-               esp_err_to_name(err));
+      logged = true;
     }
   
-    // Log changing input values
     static uint8_t last0 = 0;
     static uint8_t last1 = 0;
     static bool first = true;
@@ -470,7 +466,6 @@ class T5Display : public display::Display {
     if (first || vals[0] != last0 || vals[1] != last1) {
       ESP_LOGI("io48", "P0=0x%02X P1=0x%02X",
                vals[0], vals[1]);
-  
       last0 = vals[0];
       last1 = vals[1];
       first = false;
