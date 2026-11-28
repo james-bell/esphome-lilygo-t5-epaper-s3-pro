@@ -126,6 +126,46 @@ class T5Display : public display::Display {
     pc.device_address = 0x20;
     
     err = i2c_master_bus_add_device(this->bus_, &pc, &this->pca_);
+
+    // Make IO48 (P1.2 / PC12) an input.
+    // Preserve all other PCA9535 pin directions.
+    
+    uint8_t reg = 0x07;
+    uint8_t config = 0;
+    
+    err = i2c_master_transmit_receive(
+        this->pca_, &reg, 1, &config, 1, 50);
+    
+    if (err == ESP_OK) {
+      ESP_LOGI("io48", "Original P1 configuration: 0x%02X", config);
+    
+      // Set bit 2 = INPUT, leave all other bits unchanged.
+      uint8_t write_data[2] = {
+        0x07,
+        static_cast<uint8_t>(config | 0x04)
+      };
+    
+      err = i2c_master_transmit(
+          this->pca_, write_data, 2, 50);
+    
+      if (err == ESP_OK) {
+        uint8_t verify = 0;
+    
+        err = i2c_master_transmit_receive(
+            this->pca_, &reg, 1, &verify, 1, 50);
+    
+        if (err == ESP_OK) {
+          ESP_LOGI("io48", "New P1 configuration: 0x%02X", verify);
+        }
+      }
+    
+      if (err != ESP_OK) {
+        ESP_LOGE("io48", "Failed to configure IO48: %s",
+                 esp_err_to_name(err));
+      }
+    } else {
+      ESP_LOGE("io48", "Could not read PCA9535 configuration");
+    }
     
     if (err != ESP_OK) {
       ESP_LOGE("io48", "Failed to add PCA9535: %s",
@@ -424,10 +464,8 @@ class T5Display : public display::Display {
   bool on_charger() { return this->on_charger_; }     // external power present (drives the header bolt)
   // IO48 physical button: PCA9535 P1.2 (PC12), active LOW.
   bool io48_button_pressed() {
-    if (this->pca_ == nullptr) {
-      ESP_LOGE("io48", "PCA9535 handle NULL");
+    if (this->pca_ == nullptr)
       return false;
-    }
   
     uint8_t reg = 0x00;
     uint8_t vals[2] = {0, 0};
@@ -435,40 +473,11 @@ class T5Display : public display::Display {
     esp_err_t err = i2c_master_transmit_receive(
         this->pca_, &reg, 1, vals, 2, 50);
   
-    if (err != ESP_OK) {
-      ESP_LOGE("io48", "Input read failed: %s",
-               esp_err_to_name(err));
+    if (err != ESP_OK)
       return false;
-    }
   
-    // Read Port 1 configuration
-    uint8_t cfg_reg = 0x07;
-    uint8_t cfg = 0;
-  
-    err = i2c_master_transmit_receive(
-        this->pca_, &cfg_reg, 1, &cfg, 1, 50);
-  
-    static uint32_t last_log = 0;
-  
-    if (millis() - last_log >= 5000) {
-      last_log = millis();
-  
-      if (err == ESP_OK) {
-        ESP_LOGI("io48",
-            "P0=%02X P1=%02X CONFIG_P1=%02X PC12=%s",
-            vals[0], vals[1], cfg,
-            (cfg & 0x04) ? "INPUT" : "OUTPUT");
-  
-        ESP_LOGI("io48",
-            "Button raw level: %d",
-            (vals[1] >> 2) & 1);
-      } else {
-        ESP_LOGE("io48", "Config read error: %s",
-                 esp_err_to_name(err));
-      }
-    }
-  
-    return false;
+    // PC12 = PCA9535 Port 1, Bit 2
+    return (vals[1] & 0x04) == 0;
   }
   int unchanged_frames() const { return (int)this->unchanged_frames_; }
   int draw_failures() const { return (int)this->draw_failures_; }
