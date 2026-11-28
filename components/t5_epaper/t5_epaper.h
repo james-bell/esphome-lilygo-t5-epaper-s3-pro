@@ -129,20 +129,19 @@ class T5Display : public display::Display {
 
     // Make IO48 (P1.2 / PC12) an input.
     // Preserve all other PCA9535 pin directions.
-    
     uint8_t reg = 0x07;
-    uint8_t config = 0;
+    uint8_t io48_config = 0;
     
     err = i2c_master_transmit_receive(
-        this->pca_, &reg, 1, &config, 1, 50);
+        this->pca_, &reg, 1, &io48_config, 1, 50);
     
     if (err == ESP_OK) {
-      ESP_LOGI("io48", "Original P1 configuration: 0x%02X", config);
+      ESP_LOGI("io48", "Original P1 configuration: 0x%02X",
+               io48_config);
     
-      // Set bit 2 = INPUT, leave all other bits unchanged.
       uint8_t write_data[2] = {
         0x07,
-        static_cast<uint8_t>(config | 0x04)
+        static_cast<uint8_t>(io48_config | 0x04)
       };
     
       err = i2c_master_transmit(
@@ -163,15 +162,6 @@ class T5Display : public display::Display {
         ESP_LOGE("io48", "Failed to configure IO48: %s",
                  esp_err_to_name(err));
       }
-    } else {
-      ESP_LOGE("io48", "Could not read PCA9535 configuration");
-    }
-    
-    if (err != ESP_OK) {
-      ESP_LOGE("io48", "Failed to add PCA9535: %s",
-               esp_err_to_name(err));
-      this->mark_failed();
-      return;
     }
     
     ESP_LOGI("io48", "PCA9535 handle successfully created");
