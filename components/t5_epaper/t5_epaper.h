@@ -24,7 +24,8 @@ namespace t5_epaper {
 // 540x960. We create the I2C bus ourselves and hand it to epdiy via epd_init_with_config(), so epdiy's
 // PCA9555/TPS power devices and our GT911 share one bus (epdiy holds I2C for life otherwise). ESPHome's
 // loop()/update() run sequentially on one task, so shared-bus access never overlaps.
-//Changes: Create the i2c in esphome and share it to here.  Flip the PCA9535 to inout mode to enable reading IO48 button.
+//Changes: Create the i2c in esphome and share it to here.  Allows using the boards RTC
+//Flip the PCA9535 to inout mode to enable reading IO48 button.
 class T5Display : public display::Display {
  public:
   void setup() override {
@@ -351,10 +352,14 @@ class T5Display : public display::Display {
   void loop() override {
     uint32_t now = millis();
     this->last_loop_ms_ = now;   // heartbeat for the stall watchdog
+   
+    //battery state section
     if (now - this->last_batt_ > 15000) {   // refresh battery readings for HA + the low-batt guard
       this->last_batt_ = now;               // (charge cap is applied once at boot, not here — the
       this->refresh_battery_();             //  every-15s rewrite was what made charging cycle)
     }
+
+    //call update() if we had a failure at some point recently
     if (this->retry_pending_ && !this->wdt_paused_ &&
         static_cast<int32_t>(now - this->retry_due_) >= 0) {
       this->retry_pending_ = false;
@@ -362,6 +367,8 @@ class T5Display : public display::Display {
       now = millis();
       this->last_loop_ms_ = now;
     }
+
+    //touch detect section
     if (this->gt911_ == nullptr || now - this->last_poll_ < 40)
       return;
     this->last_poll_ = now;
