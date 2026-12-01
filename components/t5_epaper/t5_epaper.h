@@ -315,7 +315,7 @@ class T5Display : public display::Display {
     if (this->is_failed() || this->fb_ == nullptr) return;
     
     const uint32_t started = millis(); //track time for update
-    const auto power_error = epd_poweron_checked(); //check power
+    const auto power_error = epd_poweron_checked(); //turn on & check power
     if (power_error != ESP_OK || !this->epd_powergood_()) {
       ESP_LOGW("t5_epaper", "Partial Update, display power-on/readiness failed (%d)", (int) power_error);
       ++this->pg_fail_count_;
@@ -328,13 +328,14 @@ class T5Display : public display::Display {
 
     EpdRect partial_rect =  { x, y, w, h };
     
-    auto mode = this->on_charger_ ? MODE_GC16 : MODE_DU;
+    //auto mode = this->on_charger_ ? MODE_GC16 : MODE_DU;
+    auto mode = MODE_DU; //always DU (2-color) for partial updates
     //auto err = epd_hl_update_screen(&this->hl_, mode, 25);
     //enum EpdDrawError epd_hl_update_area(EpdiyHighlevelState* state, enum EpdDrawMode mode, int temperature, EpdRect area) 
     auto err = epd_hl_update_area(&this->hl_, mode, 25, partial_rect); 
     ok = err == EPD_DRAW_SUCCESS && this->epd_powergood_();
     
-    // Always switch off, even after a failed draw. Do not mark the transaction
+    // Always switch off power, even after a failed draw. Do not mark the transaction
     // successful when shutdown failed; invalidate diff state and retry later.
     if (epd_poweroff_checked() != ESP_OK) {
       ESP_LOGW("t5_epaper", "Partial update, display power-off failed");
