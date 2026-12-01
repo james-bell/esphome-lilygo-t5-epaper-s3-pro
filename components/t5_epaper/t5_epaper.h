@@ -329,7 +329,7 @@ class T5Display : public display::Display {
     EpdRect partial_rect =  { x, y, w, h };
     
     //auto mode = this->on_charger_ ? MODE_GC16 : MODE_DU;
-    auto mode = MODE_DU; //always DU (2-color) for partial updates
+    auto mode = MODE_A2; //always A2 (animation) or DU (2-color) for partial updates
     //auto err = epd_hl_update_screen(&this->hl_, mode, 25);
     //enum EpdDrawError epd_hl_update_area(EpdiyHighlevelState* state, enum EpdDrawMode mode, int temperature, EpdRect area) 
     auto err = epd_hl_update_area(&this->hl_, mode, 25, partial_rect); 
