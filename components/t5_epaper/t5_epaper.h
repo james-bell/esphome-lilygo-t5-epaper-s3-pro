@@ -310,7 +310,7 @@ class T5Display : public display::Display {
              (unsigned)(millis() - started), (unsigned)this->pg_fail_count_);
   }
 
-  void partial_update(int x, int y, int w, int h) {
+  void partial_update(int p_x, int p_y, int p_w, int p_h) {
     //check if failed
     if (this->is_failed() || this->fb_ == nullptr) return;
     
@@ -326,7 +326,13 @@ class T5Display : public display::Display {
     }
     bool ok = true;
 
-    EpdRect partial_rect =  { x, y, w, h };
+    //EpdRect partial_rect =  { p_x, p_y, p_w, p_h };
+    EpdRect partial_rect = {
+        .x = (p_x / 4) * 4,
+        .y = (p_y / 4) * 4,
+        .width = ((p_w + 3) / 4) * 4,
+        .height = ((p_h + 3) / 4) * 4
+    };
     
     //auto mode = this->on_charger_ ? MODE_GC16 : MODE_DU;
     auto mode = MODE_DU; //always A2 (animation) or DU (2-color) for partial updates
