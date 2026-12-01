@@ -342,6 +342,12 @@ class T5Display : public display::Display {
       ok = false;
     }
     if (!ok) {
+      if (!EPD_DRAW_SUCCESS) {
+       ESP_LOGW("t5_epaper", "Partial update, epd_hl_update_area failed");
+      } 
+      if (!this->epd_powergood_()) {
+       ESP_LOGW("t5_epaper", "Partial update, epd_powergood is false");
+      } 
       this->draw_failed_();
       return;
     }
