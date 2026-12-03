@@ -336,9 +336,11 @@ class T5Display : public display::Display {
     
     //auto mode = this->on_charger_ ? MODE_GC16 : MODE_DU;
     auto mode = MODE_DU; //always A2 (animation) or DU (2-color) for partial updates
+    //add delay to allow power to settle
+    vTaskDelay(pdMS_TO_TICKS(15));
     //auto err = epd_hl_update_screen(&this->hl_, mode, 25);
-    //enum EpdDrawError epd_hl_update_area(EpdiyHighlevelState* state, enum EpdDrawMode mode, int temperature, EpdRect area) 
-    auto err = epd_hl_update_area(&this->hl_, mode, 25, partial_rect); 
+    //enum EpdDrawError epd_hl_update_area(EpdiyHighlevelState* state, enum EpdDrawMode mode, int temperature, EpdRect area)     
+    auto err = epd_hl_update_area(&this->hl_, mode, 35, partial_rect); //was 25 deg
     ok = err == EPD_DRAW_SUCCESS && this->epd_powergood_();
     
     // Always switch off power, even after a failed draw. Do not mark the transaction
