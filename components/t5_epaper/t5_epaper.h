@@ -25,7 +25,7 @@ namespace t5_epaper {
 // PCA9555/TPS power devices and our GT911 share one bus (epdiy holds I2C for life otherwise). ESPHome's
 // loop()/update() run sequentially on one task, so shared-bus access never overlaps.
 //Changes: Create the i2c in esphome and share it to here.  Allows using the boards RTC
-//Flip the PCA9535 to inout mode to enable reading IO48 button.
+//Flip the PCA9535 to input mode to enable reading IO48 button.
 class T5Display : public display::Display {
  public:
   void setup() override {
@@ -79,9 +79,7 @@ class T5Display : public display::Display {
     //    return;
     //}
     
-    ESP_LOGI("t5_epaper", "Successfully attached to ESPHome I2C bus");
-
-    
+    ESP_LOGI("t5_epaper", "Successfully attached to ESPHome I2C bus");    
    
     // 1b) hardware-reset the GT911 BEFORE epdiy claims GPIO9 (=RST, shared with EPD data D8).
     // The side RST button restarts the ESP but leaves the GT911 in a stuck/held state — it
@@ -166,24 +164,6 @@ class T5Display : public display::Display {
     }
     
     ESP_LOGI("io48", "PCA9535 handle successfully created");
- 
-    // Read PCA9535 Port 1 configuration register
-   /*
-    uint8_t config_reg = 0x07;
-    uint8_t config = 0;
-    
-    err = i2c_master_transmit_receive(
-        this->pca_, &config_reg, 1, &config, 1, 50);
-    
-    if (err == ESP_OK) {
-      ESP_LOGI("io48", "Port 1 configuration: 0x%02X", config);
-      ESP_LOGI("io48", "PC12 direction: %s",
-               (config & 0x04) ? "INPUT" : "OUTPUT");
-    } else {
-      ESP_LOGE("io48", "Configuration read failed: %s",
-               esp_err_to_name(err));
-    }
-   */
    
     epd_set_vcom(this->vcom_);
     this->hl_ = epd_hl_init(EPD_BUILTIN_WAVEFORM);
@@ -333,6 +313,8 @@ class T5Display : public display::Display {
         .width = ((p_w + 3) / 4) * 4,
         .height = ((p_h + 3) / 4) * 4
     };
+
+    epd_set_vcom(this->vcom_); //set the vcom again
     
     //auto mode = this->on_charger_ ? MODE_GC16 : MODE_DU;
     auto mode = MODE_DU; //always A2 (animation) or DU (2-color) for partial updates
