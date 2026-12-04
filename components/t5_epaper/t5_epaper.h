@@ -266,7 +266,8 @@ class T5Display : public display::Display {
       if (ok) std::memset(this->hl_.back_fb, 0xFF, this->fb_size_); //clear back_fb
     }
     if (ok) {
-      auto mode = this->on_charger_ ? MODE_GC16 : MODE_DU;
+      //auto mode = this->on_charger_ ? MODE_GC16 : MODE_DU;
+      mode = MODE_GC16;
       auto err = epd_hl_update_screen(&this->hl_, mode, 25);
       ok = err == EPD_DRAW_SUCCESS && this->epd_powergood_();
     }
