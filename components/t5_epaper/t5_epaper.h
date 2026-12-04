@@ -24,6 +24,8 @@ namespace t5_epaper {
 // 540x960. We create the I2C bus ourselves and hand it to epdiy via epd_init_with_config(), so epdiy's
 // PCA9555/TPS power devices and our GT911 share one bus (epdiy holds I2C for life otherwise). ESPHome's
 // loop()/update() run sequentially on one task, so shared-bus access never overlaps.
+
+//Updates specifically for the LILYGO T5-4.7 S3 Pro Lite
 //Changes: Create the i2c in esphome and share it to here.  Allows using the boards RTC
 //Flip the PCA9535 to input mode to enable reading IO48 button.
 class T5Display : public display::Display {
@@ -118,7 +120,8 @@ class T5Display : public display::Display {
     ESP_LOGI("t5_epaper", "epd_init_with_config (board v7, shared I2C)...");
     // S3 LCD difference rendering uses the same vector path with a 1 KiB LUT.
     // Avoid reserving an unused extra 63 KiB of scarce internal RAM.
-    epd_init_with_config(&epd_board_v7, &ED047TC1, EPD_LUT_1K, &initcfg);
+    //epd_init_with_config(&epd_board_v7, &ED047TC1, EPD_LUT_1K, &initcfg);
+    epd_init_with_config(&epd_board_v7, &ED047TC2, EPD_LUT_1K, &initcfg);   
     // Create our own PCA9535 handle at address 0x20
     i2c_device_config_t pc = {};
     pc.dev_addr_length = I2C_ADDR_BIT_LEN_7;
