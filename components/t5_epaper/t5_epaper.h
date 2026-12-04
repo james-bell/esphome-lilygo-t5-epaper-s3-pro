@@ -267,7 +267,7 @@ class T5Display : public display::Display {
     }
     if (ok) {
       //auto mode = this->on_charger_ ? MODE_GC16 : MODE_DU;
-      mode = MODE_GC16;
+      auto mode = MODE_GC16;
       auto err = epd_hl_update_screen(&this->hl_, mode, 25);
       ok = err == EPD_DRAW_SUCCESS && this->epd_powergood_();
     }
@@ -321,7 +321,8 @@ class T5Display : public display::Display {
     epd_set_vcom(this->vcom_); //set the vcom again
     
     //auto mode = this->on_charger_ ? MODE_GC16 : MODE_DU;
-    auto mode = MODE_DU; //always A2 (animation) or DU (2-color) for partial updates
+    //auto mode = MODE_DU; //always A2 (animation) or DU (2-color) for partial updates
+    auto mode = MODE_GC16;
     //add delay to allow power to settle
     vTaskDelay(pdMS_TO_TICKS(15));
     //auto err = epd_hl_update_screen(&this->hl_, mode, 25);
