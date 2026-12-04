@@ -12,6 +12,7 @@ CONF_VCOM = "vcom"
 CONF_PANEL_ROTATION = "panel_rotation"
 CONF_DEFAULT_CHARGE_CAP = "default_charge_cap"
 CONF_HOME_BUTTON_DEBOUNCE = "home_button_debounce"
+CONF_FORCE_GRAYSCALE = "force_grayscale"
 
 # Retains checked/bounded V7 power transitions (#481) and the upstream pointer-array
 # allocation fix (#488), on the shared-I2C / IDF 5.5-compatible baseline.
