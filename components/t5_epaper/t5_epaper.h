@@ -28,6 +28,7 @@ namespace t5_epaper {
 //Updates specifically for the LILYGO T5-4.7 S3 Pro Lite
 //Changes: Create the i2c in esphome and share it to here.  Allows using the boards RTC
 //Flip the PCA9535 to input mode to enable reading IO48 button.
+//Add force_grayscale option
 class T5Display : public display::Display {
  public:
   void setup() override {
@@ -322,8 +323,8 @@ class T5Display : public display::Display {
     
     //auto mode = this->on_charger_ ? MODE_GC16 : MODE_DU;
     //auto mode = MODE_DU; //always A2 (animation) or DU (2-color) for partial updates
-    auto mode = MODE_GC16;
-    //add delay to allow power to settle
+    auto mode = MODE_GL16; //GC16 includes a flash, GL16 does not
+    //add delay to allow power to settle(?)
     vTaskDelay(pdMS_TO_TICKS(15));
     //auto err = epd_hl_update_screen(&this->hl_, mode, 25);
     //enum EpdDrawError epd_hl_update_area(EpdiyHighlevelState* state, enum EpdDrawMode mode, int temperature, EpdRect area)     
