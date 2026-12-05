@@ -501,6 +501,9 @@ class T5Display : public display::Display {
     return setup_priority::PROCESSOR;
   }
 
+  void set_force_grayscale(int value) {
+    this->force_grayscale_ = value;
+  }
 
  protected:
   bool solid_pass_(uint8_t transition, EpdDrawMode mode) {
@@ -664,6 +667,7 @@ class T5Display : public display::Display {
   bool batt_charging_{false};   // actively charging (CHRG_STAT 1/2) — drives the charging-bolt glyph
   bool on_charger_{true};       // external power present (REG0B PG_STAT) — solid rail => crisp GC16, else DU
   uint32_t last_batt_{0};
+  int force_grayscale_{0};
 };
 
 }  // namespace t5_epaper
