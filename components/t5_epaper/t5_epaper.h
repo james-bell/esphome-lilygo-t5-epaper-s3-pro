@@ -295,6 +295,16 @@ class T5Display : public display::Display {
              (unsigned)(millis() - started), (unsigned)this->pg_fail_count_);
   }
 
+/*
+1. ESPHome calls update().
+2. This component prepares the framebuffer.
+3. do_update_() executes the ESPHome drawing lambda.
+4. This code checks whether the framebuffer is blank or unchanged.
+5. EPDiy is powered on.
+6. epd_hl_update_screen() sends the framebuffer contents to the physical display.
+7. EPDiy is powered off.
+*/
+
   void partial_update(int p_x, int p_y, int p_w, int p_h) {
     //check if failed
     if (this->is_failed() || this->fb_ == nullptr) return;
